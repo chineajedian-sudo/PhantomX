@@ -9,6 +9,10 @@
     <AssemblyName>PhantomX</AssemblyName>
   </PropertyGroup>
   <ItemGroup>
+    <!-- WPF projects drop the automatic System.IO import, so add it back. -->
+    <Using Include="System.IO" />
+  </ItemGroup>
+  <ItemGroup>
     <!-- Drop Cinzel and Inter .ttf files into Assets/Fonts and they are embedded automatically. -->
     <Resource Include="Assets\Fonts\*.ttf" />
   </ItemGroup>
