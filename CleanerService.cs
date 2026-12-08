@@ -4,14 +4,6 @@ namespace PhantomX.Services;
 
 public static class CleanerService
 {
-    // Skip junctions/symlinks so we never follow a link out of the target folder.
-    static readonly EnumerationOptions Opts = new()
-    {
-        RecurseSubdirectories = true,
-        IgnoreInaccessible = true,
-        AttributesToSkip = FileAttributes.ReparsePoint,
-    };
-
     static string Local => Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
     static string Win => Environment.GetFolderPath(Environment.SpecialFolder.Windows);
     static string Combine(params string[] p) => System.IO.Path.Combine(p);
@@ -33,13 +25,44 @@ public static class CleanerService
         new() { Name = "Roblox temp cache", Description = "Cached assets in the temp folder", Path = Combine(System.IO.Path.GetTempPath(), "Roblox") },
     };
 
+    static bool IsLink(FileSystemInfo i) => (i.Attributes & FileAttributes.ReparsePoint) != 0;
+
+    /// <summary>Walks a folder tree without following junctions/symlinks. Inaccessible folders are skipped.</summary>
+    static List<DirectoryInfo> Walk(string root)
+    {
+        var result = new List<DirectoryInfo>();
+        var stack = new Stack<DirectoryInfo>();
+        stack.Push(new DirectoryInfo(root));
+        while (stack.Count > 0)
+        {
+            var dir = stack.Pop();
+            result.Add(dir);
+            DirectoryInfo[] subs;
+            try { subs = dir.GetDirectories(); } catch { continue; }
+            foreach (var s in subs) if (!IsLink(s)) stack.Push(s);
+        }
+        return result;
+    }
+
+    static List<FileInfo> Files(CleanTarget t)
+    {
+        var list = new List<FileInfo>();
+        foreach (var d in Walk(t.Path))
+        {
+            FileInfo[] files;
+            try { files = d.GetFiles(t.Pattern); } catch { continue; }
+            foreach (var f in files) if (!IsLink(f)) list.Add(f);
+        }
+        return list;
+    }
+
     public static long Scan(CleanTarget t)
     {
         if (!Directory.Exists(t.Path)) return 0;
         long total = 0;
         try
         {
-            foreach (var f in new DirectoryInfo(t.Path).EnumerateFiles(t.Pattern, Opts))
+            foreach (var f in Files(t))
             {
                 try { total += f.Length; } catch { }
             }
@@ -55,16 +78,18 @@ public static class CleanerService
         long freed = 0;
         try
         {
-            foreach (var f in new DirectoryInfo(t.Path).EnumerateFiles(t.Pattern, Opts))
+            foreach (var f in Files(t))
             {
                 try { long len = f.Length; f.Delete(); freed += len; } catch { /* in use or protected */ }
             }
 
             if (t.Pattern == "*")
             {
-                foreach (var d in Directory.EnumerateDirectories(t.Path, "*", Opts).OrderByDescending(x => x.Length))
+                // Remove empty subfolders, deepest first. Never remove the target folder itself.
+                foreach (var d in Walk(t.Path).Where(x => !string.Equals(x.FullName, t.Path.TrimEnd('\\', '/'), StringComparison.OrdinalIgnoreCase))
+                                              .OrderByDescending(x => x.FullName.Length))
                 {
-                    try { if (!Directory.EnumerateFileSystemEntries(d).Any()) Directory.Delete(d); } catch { }
+                    try { if (!d.EnumerateFileSystemInfos().Any()) d.Delete(); } catch { }
                 }
             }
         }
