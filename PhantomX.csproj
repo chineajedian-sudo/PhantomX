@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net8.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <RootNamespace>PhantomX</RootNamespace>
+    <AssemblyName>PhantomX</AssemblyName>
+  </PropertyGroup>
+  <ItemGroup>
+    <!-- Drop Cinzel and Inter .ttf files into Assets/Fonts and they are embedded automatically. -->
+    <Resource Include="Assets\Fonts\*.ttf" />
+  </ItemGroup>
+</Project>
