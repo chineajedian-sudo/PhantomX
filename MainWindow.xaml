@@ -27,7 +27,7 @@
             <Border Background="#0F0F16">
                 <DockPanel>
                     <StackPanel DockPanel.Dock="Top" Margin="20,26,20,28">
-                        <TextBlock x:Name="Title" Text="PHANTOMX" FontSize="24" FontWeight="Bold"
+                        <TextBlock x:Name="TitleText" Text="PHANTOMX" FontSize="24" FontWeight="Bold"
                                    FontFamily="pack://application:,,,/Assets/Fonts/#Cinzel, Georgia"
                                    Foreground="White">
                             <TextBlock.Effect>
